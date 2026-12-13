@@ -1,12 +1,15 @@
-# Critter Catch
+# Critter Catch and Hero Patrol
 
-A bubble-shooting game for kids. Open it on a phone, choose **Live camera**, and every person the camera sees gets a monster on their head: five people, five monsters. Tap to fire bubbles, catch the monsters, and fill the critter book. There are also a cartoon park and a "my room" photo mode.
+Two camera games for kids.
 
-Play it here: https://muijiachang.github.io/critter-catch/
+**Critter Catch** (https://muijiachang.github.io/critter-catch/) is a bubble-shooting game. Open it on a phone, choose **Live camera**, and every person the camera sees gets a monster on their head: five people, five monsters. Tap to fire bubbles, catch the monsters, and fill the critter book. There are also a cartoon park and a "my room" photo mode.
 
-The camera picture is processed on the phone itself and is never uploaded or saved.
+**Hero Patrol** (https://muijiachang.github.io/critter-catch/hero-patrol/) finds the cars and people the camera sees and secretly marks some of them as bad guys. Stop bad cars with cartoon rockets and catch bad guys with a toy blaster, but don't hit the good guys.
+
+In both games the camera picture is processed on the phone itself and is never uploaded or saved.
 
 ## Credits
 
 - People finder: MoveNet MultiPose Lightning by Google (Apache License 2.0), as packaged in the vladmandic/human-models npm package.
 - TensorFlow.js 4.22.0 (Apache License 2.0).
+- Car and people finder for Hero Patrol: the Human library by Vladimir Mandic (MIT License) with its CenterNet object model.

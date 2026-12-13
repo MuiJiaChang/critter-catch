@@ -95,6 +95,7 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:3px}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .minis{display:flex;justify-content:center;gap:4px;flex-wrap:wrap}
 .mini{font-size:15px;color:var(--muted);padding:6px 12px;min-height:40px;font-weight:600;border-radius:12px}
+a.mini{display:inline-flex;align-items:center;text-decoration:none;color:#1f6fc4}
 </style>
 <section class="scr" id="home">
   <div class="logo"><h1>Critter Catch</h1><p>Find the critters hiding around you and catch them with bubbles!</p></div>
@@ -107,7 +108,7 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:3px}
     </div>
     <button class="big pri" id="playB">Play <small>90 seconds</small></button>
     <div class="two"><button class="big" id="freeB">Free play</button><button class="big" id="bookB">Critter book <small id="bookN">0/12</small></button></div>
-    <div class="minis"><button class="mini" id="sndB">Sound: on</button><button class="mini" id="newPhB" hidden>New room photo</button></div>
+    <div class="minis"><button class="mini" id="sndB">Sound: on</button><button class="mini" id="newPhB" hidden>New room photo</button><a class="mini" id="moreG" href="hero-patrol/" hidden>Play Hero Patrol</a></div>
   </div>
   <input type="file" id="photoIn" class="vh" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true">
 </section>
@@ -1384,7 +1385,7 @@ function renderParkThumb(){
 }
 function boot(data){
   if(data&&typeof data==='object'){mergeSave(data);if(typeof data.muted==='boolean')save.muted=data.muted;}
-  $('wLive').hidden=!canLive;
+  $('wLive').hidden=!canLive;$('moreG').hidden=framed;
   markWorld();updSnd();refreshCounts();resize();renderParkThumb();
   const pd=store.get(PKEY);
   if(pd&&pd.startsWith('data:image/'))loadPhoto(pd).then(p=>{photo=p;updPhotoTile();if(save.world==='photo'){world='photo';markWorld();}}).catch(()=>{});
