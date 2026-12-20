@@ -8,6 +8,8 @@ Two camera games for kids.
 
 In both games the camera picture is processed on the phone itself and is never uploaded or saved.
 
+**Reading Time** (https://muijiachang.github.io/critter-catch/reading/) is a read-aloud page. It shows a short sentence, listens while the child reads it out loud, and turns each word green as it is heard. After three sentences it can run a Shortcuts shortcut called "Reading Unlock" to unlock the iPad. Behind a parent PIN you can paste the week's reading passage, choose how many sentences and how exact, and see a reading log. Settings stay on the device; the listening is done by Safari's built-in speech recognition (Apple's dictation service). Works in Safari on iPad and iPhone.
+
 ## Credits
 
 - People finder: MoveNet MultiPose Lightning by Google (Apache License 2.0), as packaged in the vladmandic/human-models npm package.

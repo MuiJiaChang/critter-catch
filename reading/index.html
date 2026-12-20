@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Reading Time</title>
+<meta name="claude:search" content="A read-aloud page for kids: it shows a short sentence, listens through the iPad's speech recognition while the child reads it out loud, and turns each word green as it is heard. After three sentences it can run a Shortcuts shortcut to unlock the iPad. A parent can paste the week's reading passage behind a PIN. White card on black, big rounded text, gold stars for progress.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Reading Time">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap">
+<style>
+:root{color-scheme:light;--ink:#141414;--muted:#4b5162;--line:#e1e5ec;--green:#2fbf71;--greend:#1c8f50;--okbg:#c8f1d9;--oktx:#0d6b38;--red:#ff3b3b;--redd:#c41f2b;--blue:#2f7df6;--blued:#1b56b8;--gold:#ffc83a}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;background:#000;color:var(--ink);font:500 18px/1.4 Fredoka,ui-rounded,"SF Pro Rounded",Nunito,system-ui,sans-serif}
+body{overscroll-behavior:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;margin:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+[hidden]{display:none!important}
+.sheet{position:relative;max-width:920px;min-height:100vh;min-height:100dvh;margin:0 auto;background:#fff;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 18px) calc(env(safe-area-inset-right) + 24px) calc(env(safe-area-inset-bottom) + 12px) calc(env(safe-area-inset-left) + 24px)}
+header{display:flex;align-items:center;gap:12px;min-height:44px}
+h1{margin:0;font-size:28px;font-weight:700;display:flex;align-items:center;gap:10px}
+h1 svg{width:36px;height:36px;flex:none}
+.stars{margin-left:auto;display:flex;gap:6px}
+.star{display:inline-block;width:36px;height:36px}
+.star svg{width:100%;height:100%;display:block}
+.star path{fill:#e7eaf0;stroke:#c9ced8;stroke-width:1.4;stroke-linejoin:round;transition:fill .3s,stroke .3s}
+.star.on path{fill:var(--gold);stroke:#e0a400}
+.star.on{animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
+main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:18px 0}
+.label{margin:0;font-size:19px;color:var(--muted);font-weight:600}
+.card{width:100%;border:3px solid var(--line);border-radius:28px;padding:30px 26px;text-align:center;transition:border-color .3s,background-color .3s}
+.card.done{border-color:var(--green);background:#f3fcf6}
+.sentence{font-size:clamp(30px,3.6vw + 14px,52px);line-height:1.5;font-weight:600;overflow-wrap:break-word}
+.w{display:inline-block;padding:0 .14em;margin:.04em 0;border-radius:.28em;transition:background-color .25s,color .25s}
+.w.ok{background:var(--okbg);color:var(--oktx)}
+.heard{min-height:1.4em;margin:0;font-size:17px;color:var(--muted);text-align:center;max-width:100%}
+.mic{display:flex;align-items:center;justify-content:center;gap:14px;width:min(440px,100%);height:92px;border-radius:46px;background:var(--green);color:#fff;font-size:28px;font-weight:700;box-shadow:0 6px 0 var(--greend);transition:transform .1s,box-shadow .1s}
+.mic:active{transform:translateY(3px);box-shadow:0 3px 0 var(--greend)}
+.mic svg{width:40px;height:40px;flex:none}
+.mic.on{background:var(--red);box-shadow:0 6px 0 var(--redd);animation:pulse 1.2s ease-in-out infinite}
+.mic:disabled{background:#c9ced8;box-shadow:0 6px 0 #aab1bd;cursor:default;animation:none}
+.mic.unlock{background:var(--blue);box-shadow:0 6px 0 var(--blued)}
+.mic.unlock:active{box-shadow:0 3px 0 var(--blued)}
+@keyframes pulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.15)}}
+@keyframes pop{from{transform:scale(.4);opacity:.3}to{transform:scale(1);opacity:1}}
+.status{min-height:1.4em;margin:0;font-size:21px;text-align:center;font-weight:600}
+.status.good{color:var(--greend)}
+.status.warn{color:#b3261e}
+.skip{font-size:17px;color:var(--muted);text-decoration:underline;text-underline-offset:3px;padding:8px}
+.party{font-size:88px;line-height:1;animation:pop .6s cubic-bezier(.3,1.6,.5,1)}
+.doneH{margin:0;font-size:40px;font-weight:700;text-align:center}
+.sub{margin:0;font-size:22px;color:var(--muted);text-align:center}
+footer{display:flex;justify-content:flex-end}
+.parentB{font-size:15px;color:var(--muted);padding:8px 4px}
+.panel{justify-content:flex-start;align-items:stretch;gap:16px;width:100%;max-width:660px;margin:0 auto}
+.panel h2{margin:4px 0 0;font-size:26px}
+.panel h3{margin:8px 0 0;font-size:20px}
+.stack{display:flex;flex-direction:column;gap:16px}
+.row{display:flex;gap:14px;flex-wrap:wrap}
+.field{display:flex;flex-direction:column;gap:6px;flex:1 1 220px}
+.stack>.field{flex:none}
+.field label{font-weight:600;font-size:17px}
+.field small{color:var(--muted);font-size:15px}
+textarea,select,input[type=text]{width:100%;border:2px solid var(--line);border-radius:14px;padding:10px 12px;background:#fff;font-size:18px;-webkit-appearance:none;appearance:none}
+select{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23141414' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 14px center/13px 9px;padding-right:38px}
+textarea{min-height:170px;resize:vertical;line-height:1.45}
+.pin{-webkit-text-security:disc;letter-spacing:.2em;max-width:220px}
+.btns{gap:10px}
+.btn{height:52px;padding:0 24px;border-radius:26px;background:var(--ink);color:#fff;font-weight:600;font-size:18px}
+.btn.alt{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+.msg{min-height:1.2em;margin:0;font-weight:600}
+.msg.err{color:#b3261e}
+.msg.ok{color:var(--greend)}
+.help{font-size:15px;line-height:1.5;color:var(--muted);background:#f5f6f8;border-radius:14px;padding:12px 14px;margin:0}
+.help b{color:var(--ink)}
+.log{list-style:none;margin:0;padding:0;font-size:16px}
+.log li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line)}
+@media (max-width:560px){.sheet{padding-left:calc(env(safe-area-inset-left) + 14px);padding-right:calc(env(safe-area-inset-right) + 14px)}.card{padding:22px 14px}.mic{height:80px;font-size:24px}h1{font-size:24px}.star{width:28px;height:28px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="sheet">
+<header>
+  <h1><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.4C9.9 4.9 7 4.4 3.3 4.9v13.3c3.6-.5 6.6 0 8.7 1.5 2.1-1.5 5.1-2 8.7-1.5V4.9c-3.7-.5-6.6 0-8.7 1.5z" fill="#2fbf71"/><path d="M12 6.4v13.2" stroke="#fff" stroke-width="1.4"/></svg>Reading Time</h1>
+  <div class="stars" id="stars" role="img" aria-label="Progress"></div>
+</header>
+
+<main id="readS">
+  <p class="label" id="label">Sentence 1 of 3</p>
+  <div class="card" id="card"><div class="sentence" id="sentence" lang="en"></div></div>
+  <p class="heard" id="heard" aria-live="polite"></p>
+  <button class="mic" id="micB" type="button" aria-label="Start reading out loud"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11.5" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span id="micT">Tap and read</span></button>
+  <p class="status" id="status" aria-live="polite"></p>
+  <button class="skip" id="skipB" type="button">Try a different sentence</button>
+</main>
+
+<main id="doneS" hidden>
+  <div class="party" aria-hidden="true">🎉</div>
+  <h2 class="doneH">Great reading!</h2>
+  <p class="sub" id="doneMsg"></p>
+  <button class="mic unlock" id="unlockB" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5" fill="currentColor"/><path d="M8 10.5V7.5a4 4 0 0 1 7.6-1.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span>Unlock</span></button>
+  <p class="status" id="doneStatus" aria-live="polite"></p>
+  <button class="skip" id="againB" type="button">Read more</button>
+</main>
+
+<main id="parentS" class="panel" hidden>
+  <h2>Parent settings</h2>
+  <section id="pinGate" class="stack">
+    <div class="field"><label for="pinIn">Parent PIN</label><input id="pinIn" class="pin" type="text" inputmode="numeric" autocomplete="off" autocorrect="off" maxlength="8"></div>
+    <p class="msg err" id="pinErr" aria-live="polite"></p>
+    <div class="row btns"><button class="btn" id="pinOk" type="button">Open</button><button class="btn alt" id="pinCancel" type="button">Back</button></div>
+  </section>
+  <section id="settings" class="stack" hidden>
+    <div class="field"><label for="passage">This week's passage</label><textarea id="passage" placeholder="Paste the passage here. Leave it empty to use the built-in sentences."></textarea><small id="pvw"></small></div>
+    <div class="row">
+      <div class="field"><label for="count">Sentences to unlock</label><select id="count"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></div>
+      <div class="field"><label for="strict">How exact</label><select id="strict"><option value="60">Easy (60% of the words)</option><option value="80">Normal (80% of the words)</option><option value="90">Strict (90% of the words)</option><option value="100">Every word</option></select></div>
+    </div>
+    <div class="row">
+      <div class="field"><label for="lang">English the iPad listens for</label><select id="lang"><option value="en-US">US English</option><option value="en-GB">UK English</option><option value="en-SG">Singapore English</option><option value="en-AU">Australian English</option><option value="en-IN">Indian English</option></select></div>
+      <div class="field"><label for="scName">Shortcut name</label><input id="scName" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><small>Must match the shortcut's name exactly.</small></div>
+    </div>
+    <div class="field"><label for="newPin">New parent PIN (4 to 8 digits)</label><input id="newPin" class="pin" type="text" inputmode="numeric" autocomplete="off" autocorrect="off" maxlength="8"><small id="pinNote"></small></div>
+    <div class="row btns"><button class="btn" id="saveB" type="button">Save</button><button class="btn alt" id="testB" type="button">Test the unlock</button><button class="btn alt" id="closeB" type="button">Close</button></div>
+    <p class="msg" id="saveMsg" aria-live="polite"></p>
+    <p class="help"><b>If the microphone doesn't work:</b> open Settings › Apps › Safari › Microphone and choose Allow (on older iPads it's Settings › Safari). Turn on Settings › General › Keyboard › Dictation. If Screen Time is on, check that Siri &amp; Dictation is allowed under Content &amp; Privacy Restrictions. Listening needs the internet.<br><b>These settings stay on this iPad only.</b> The Home Screen version keeps its own copy, separate from Safari, so set them up there.</p>
+    <h3>Reading log</h3>
+    <ul class="log" id="log"></ul>
+  </section>
+</main>
+
+<footer><button class="parentB" id="parentB" type="button">Parent</button></footer>
+</div>
+
+<script id="core">
+// Word matching for Reading Time. No page access here, so it can be tested on its own.
+var RT = (function () {
+  'use strict';
+  // Words that sound alike, plus UK and US spellings. The first word of each group is the one both sides are turned into.
+  var GROUPS = [
+    ['to','two','too'],['for','four','fore'],['one','won'],['eight','ate'],['there','their',"they're"],
+    ['right','write','rite'],['see','sea'],['here','hear'],['by','buy','bye'],['no','know'],['new','knew'],
+    ['sun','son'],['read','red','reed'],['blue','blew'],['flower','flour'],['week','weak'],['whole','hole'],
+    ['where','wear','ware'],['pair','pear','pare'],['sale','sail'],['tale','tail'],['road','rode','rowed'],
+    ['night','knight'],['our','hour'],['i','eye'],['be','bee'],['dear','deer'],['meet','meat'],['made','maid'],
+    ['plane','plain'],['piece','peace'],['wait','weight'],['way','weigh'],['would','wood'],['which','witch'],
+    ['weather','whether'],['mail','male'],['not','knot'],['knows','nose'],['some','sum'],['steel','steal'],
+    ['stair','stare'],['tea','tee'],['toe','tow'],['bear','bare'],['berry','bury'],['sent','cent','scent'],
+    ['aloud','allowed'],['break','brake'],['sell','cell'],['due','dew'],['fair','fare'],['great','grate'],
+    ['heel','heal'],['heard','herd'],['high','hi'],['led','lead'],['main','mane'],['missed','mist'],
+    ['pale','pail'],['passed','past'],['rain','reign','rein'],['real','reel'],['roll','role'],['so','sew','sow'],
+    ['through','threw'],['whale','wail'],['waste','waist'],['ant','aunt'],['ball','bawl'],['board','bored'],
+    ['flew','flu'],['hair','hare'],['hay','hey'],['whose',"who's"],
+    ['mom','mum','mam'],['mommy','mummy'],['gray','grey'],['ok','okay'],['color','colour'],['favorite','favourite'],
+    ['neighbor','neighbour'],['neighborhood','neighbourhood'],['center','centre'],['theater','theatre'],
+    ['meter','metre'],['liter','litre'],['program','programme'],['tire','tyre'],['practice','practise'],
+    ['license','licence'],['jewelry','jewellery'],['airplane','aeroplane'],['pajamas','pyjamas'],['mold','mould'],
+    ['plow','plough'],['curb','kerb'],['check','cheque'],['traveled','travelled'],['traveling','travelling'],
+    ['canceled','cancelled'],['realize','realise'],['organize','organise'],['recognize','recognise'],
+    ['favor','favour'],['behavior','behaviour'],['honor','honour'],['humor','humour'],['labor','labour'],
+    ['harbor','harbour'],['flavor','flavour'],['catalog','catalogue'],['dialog','dialogue'],['analyze','analyse'],
+    ['defense','defence'],['math','maths']
+  ];
+  var MAP = {};
+  GROUPS.forEach(function (g) {
+    var c = g[0].replace(/'/g, '');
+    g.forEach(function (w) { MAP[w.replace(/'/g, '')] = c; });
+  });
+  var ONES = ['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'];
+  var TENS = ['','','twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety'];
+  var ORD1 = ['zeroth','first','second','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth','eleventh','twelfth','thirteenth','fourteenth','fifteenth','sixteenth','seventeenth','eighteenth','nineteenth'];
+  var ORD10 = ['','','twentieth','thirtieth','fortieth','fiftieth','sixtieth','seventieth','eightieth','ninetieth'];
+
+  function numberWords(n) {
+    if (n < 20) return [ONES[n]];
+    if (n < 100) return n % 10 ? [TENS[Math.floor(n / 10)], ONES[n % 10]] : [TENS[n / 10]];
+    if (n < 1000) return [ONES[Math.floor(n / 100)], 'hundred'].concat(n % 100 ? numberWords(n % 100) : []);
+    if (n < 1000000) return numberWords(Math.floor(n / 1000)).concat(['thousand'], n % 1000 ? numberWords(n % 1000) : []);
+    return [String(n)];
+  }
+  function ordinalWords(n) {
+    if (n < 20) return [ORD1[n]];
+    if (n < 100) return n % 10 ? [TENS[Math.floor(n / 10)], ORD1[n % 10]] : [ORD10[n / 10]];
+    return numberWords(n);
+  }
+  function canon(w) { var k = w.replace(/'/g, ''); return MAP[k] || k; }
+
+  // Text -> list of simple lower-case words. Digits become words, so "3" and "three" match.
+  function normTokens(text) {
+    var out = [];
+    String(text || '').toLowerCase()
+      .replace(/[\u2018\u2019\u02bc`\u00b4]/g, "'")
+      .replace(/[\u2010-\u2015\/]/g, ' ')
+      .split(/\s+/).forEach(function (raw) {
+        raw.split('-').forEach(function (part) {
+          var w = part.replace(/[^a-z0-9']/g, '').replace(/^'+|'+$/g, '');
+          if (!w) return;
+          var m = w.match(/^(\d+)(st|nd|rd|th)$/);
+          if (m) { out.push.apply(out, ordinalWords(+m[1]).map(canon)); return; }
+          if (/^\d+$/.test(w)) { out.push.apply(out, numberWords(+w).map(canon)); return; }
+          out.push(canon(w));
+        });
+      });
+    return out;
+  }
+
+  // Edit distance that also counts two swapped letters as one change.
+  function osa(a, b) {
+    var n = a.length, m = b.length, d = [], i, j;
+    for (i = 0; i <= n; i++) d[i] = [i];
+    for (j = 0; j <= m; j++) d[0][j] = j;
+    for (i = 1; i <= n; i++) for (j = 1; j <= m; j++) {
+      var c = a[i - 1] === b[j - 1] ? 0 : 1;
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + c);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+    return d[n][m];
+  }
+
+  // Do two words count as the same? Exact, plural/possessive s, or one letter off on long words.
+  function same(a, b) {
+    if (a === b) return true;
+    if (!a || !b) return false;
+    if ((a + 's' === b || b + 's' === a) && Math.min(a.length, b.length) >= 3) return true;
+    var L = Math.max(a.length, b.length);
+    if (L < 6 || Math.abs(a.length - b.length) > 2) return false;
+    var d = osa(a, b);
+    return d <= 1 || (L >= 10 && d <= 2);
+  }
+
+  // Which target words were heard, in order? Longest common subsequence.
+  function align(T, H) {
+    var n = T.length, m = H.length, i, j, out = [];
+    if (!n || !m) return out;
+    var eq = [], dp = [];
+    for (i = 0; i < n; i++) { eq[i] = []; for (j = 0; j < m; j++) eq[i][j] = same(T[i], H[j]); }
+    for (i = 0; i <= n; i++) { dp[i] = []; for (j = 0; j <= m; j++) dp[i][j] = 0; }
+    for (i = n - 1; i >= 0; i--) for (j = m - 1; j >= 0; j--)
+      dp[i][j] = eq[i][j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+    i = 0; j = 0;
+    while (i < n && j < m) {
+      if (eq[i][j] && dp[i][j] === dp[i + 1][j + 1] + 1) { out.push(i); i++; j++; }
+      else if (dp[i + 1][j] >= dp[i][j + 1]) i++;
+      else j++;
+    }
+    return out;
+  }
+
+  // Sentence -> display words, each with the indexes of its matching words.
+  function analyse(sentence) {
+    var words = [], tokens = [];
+    String(sentence).split(/\s+/).filter(Boolean).forEach(function (w) {
+      var idx = [];
+      normTokens(w).forEach(function (t) { idx.push(tokens.length); tokens.push(t); });
+      words.push({ text: w, idx: idx });
+    });
+    return { words: words, tokens: tokens };
+  }
+
+  // Passage -> sentences of a readable length.
+  function splitSentences(text) {
+    var t = String(text || '').replace(/\r/g, '').replace(/[ \t\u00a0]+/g, ' ').trim();
+    if (!t) return [];
+    t = t.replace(/\b(Mr|Mrs|Ms|Dr|St|Prof|Mt|Jr|Sr)\./g, '$1\u0001')
+         .replace(/\b([a-zA-Z])\.([a-zA-Z])\.(?=\s+["'\u201c\u2018]?[A-Z])/g, '$1\u0001$2.')
+         .replace(/\b([a-zA-Z])\.([a-zA-Z])\./g, '$1\u0001$2\u0001');
+    var raw = t.match(/[^.!?\n]+(?:[.!?]+["'\u201d\u2019)\]]*)?/g) || [];
+    var out = [];
+    raw.forEach(function (s) {
+      s = s.replace(/\u0001/g, '.').trim();
+      if (!s) return;
+      var words = s.split(' ');
+      if (words.length <= 16) { out.push(s); return; }
+      var cur = [];
+      s.replace(/([,;:])\s+/g, '$1\u0002').split('\u0002').forEach(function (p) {
+        var pw = p.split(' ');
+        if (cur.length && cur.length + pw.length > 14) { out.push(cur.join(' ')); cur = []; }
+        cur = cur.concat(pw);
+        while (cur.length > 16) { out.push(cur.slice(0, 12).join(' ')); cur = cur.slice(12); }
+      });
+      if (cur.length) out.push(cur.join(' '));
+    });
+    var merged = [];
+    function wc(x) { return x.split(' ').length; }
+    for (var i = 0; i < out.length; i++) {
+      var s = out[i], last = merged.length ? merged[merged.length - 1] : '';
+      // "...!" he says.  A piece that starts in lower case carries on the one before it.
+      if (last && /^[a-z]/.test(s) && wc(last) + wc(s) <= 16) { merged[merged.length - 1] = last + ' ' + s; continue; }
+      if (normTokens(s).length < 3) {
+        if (i + 1 < out.length) { out[i + 1] = s + ' ' + out[i + 1]; continue; }
+        if (last) { merged[merged.length - 1] = last + ' ' + s; continue; }
+      }
+      merged.push(s);
+    }
+    return merged.filter(function (s) { return normTokens(s).length > 0; });
+  }
+
+  return { normTokens: normTokens, same: same, align: align, analyse: analyse, splitSentences: splitSentences, numberWords: numberWords };
+})();
+</script>
+
+<script>
+var BUILTIN = [
+  'The cat is sleeping on the mat.',
+  'My dog likes to run in the park.',
+  'We go to school by bus.',
+  'The sun is hot and bright today.',
+  'I can see a big red ball.',
+  'Mum is cooking rice in the kitchen.',
+  'The bird is singing in the tree.',
+  'Please close the door when you go out.',
+  'I brush my teeth every morning.',
+  'The fish swims fast in the pond.',
+  'My friend has a blue bicycle.',
+  'It is raining, so we stay at home.',
+  'The baby is drinking milk.',
+  'I read a story before I sleep.',
+  'We wash our hands before we eat.',
+  'The monkey climbs up the tall tree.',
+  'Grandpa likes to drink hot tea.',
+  'The flowers in the garden are pretty.',
+  'I put my books in my school bag.',
+  'The moon and stars shine at night.',
+  'My sister is drawing a big house.',
+  'We play football on the field after school.',
+  'The ice cream is cold and sweet.',
+  'Dad is washing the car outside.',
+  'A little frog jumps into the water.',
+  'I help my mother to sweep the floor.',
+  'The teacher reads us a funny story.',
+  'My kite flies high in the sky.',
+  'The elephant has a long trunk.',
+  'We buy fruit and vegetables at the market.',
+  'The children are laughing and playing together.',
+  'I wear my raincoat when it rains.',
+  'The duck swims slowly across the lake.',
+  'My grandmother tells me stories about her village.',
+  'The clock on the wall says it is time for bed.',
+  'We clean our classroom every Friday.',
+  'The butterfly has beautiful yellow wings.',
+  'I am happy because today is my birthday.',
+  'The rabbit eats carrots in the garden.',
+  'Please share your toys with your friends.'
+];
+var DEF = { passage: '', count: 3, strict: 80, lang: 'en-US', shortcut: 'Reading Unlock', pin: '' };
+var S = loadSettings();
+var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+var STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg>';
+
+var set = [], cur = 0, doneN = 0, an = null, committed = {}, sess = null, seq = 0, listening = false,
+    sentenceDone = false, timers = [], passedAt = 0, unlockTapped = false, recent = [], autoLeft = 0, advanceTimer = 0;
+
+function $(id) { return document.getElementById(id); }
+function loadSettings() {
+  var o = {}, s = {}, k;
+  try { o = JSON.parse(localStorage.getItem('rt.settings') || '{}') || {}; } catch (e) {}
+  for (k in DEF) s[k] = (k in o) ? o[k] : DEF[k];
+  s.count = Math.min(6, Math.max(1, +s.count || 3));
+  s.strict = [60, 80, 90, 100].indexOf(+s.strict) >= 0 ? +s.strict : 80;
+  s.passage = String(s.passage || ''); s.shortcut = String(s.shortcut || DEF.shortcut); s.pin = String(s.pin || '');
+  return s;
+}
+function saveSettings() { try { localStorage.setItem('rt.settings', JSON.stringify(S)); } catch (e) {} }
+function pool() { var p = RT.splitSentences(S.passage); return p.length ? p : BUILTIN; }
+function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+function remember(s) { recent.push(s); if (recent.length > 12) recent.shift(); }
+function say(text, kind) { var el = $('status'); el.textContent = text || ''; el.className = 'status' + (kind ? ' ' + kind : ''); }
+function clearTimers() { timers.forEach(clearTimeout); timers = []; }
+function go(url) { window.location.href = url; }
+
+function show(id) {
+  ['readS', 'doneS', 'parentS'].forEach(function (x) { $(x).hidden = x !== id; });
+  $('parentB').hidden = id === 'parentS';
+  $('stars').style.visibility = id === 'parentS' ? 'hidden' : '';
+  window.scrollTo(0, 0);
+}
+function drawStars() {
+  var box = $('stars'); box.textContent = '';
+  for (var i = 0; i < set.length; i++) {
+    var d = document.createElement('span');
+    d.className = 'star' + (i < doneN ? ' on' : '');
+    d.innerHTML = STAR; box.appendChild(d);
+  }
+  box.setAttribute('aria-label', doneN + ' of ' + set.length + ' read');
+}
+
+// ---- One reading round ----
+function newSession() {
+  halt(); clearTimeout(advanceTimer);
+  var P = pool(), n = Math.max(1, Math.min(S.count, P.length));
+  var fresh = P.filter(function (s) { return recent.indexOf(s) < 0; });
+  set = shuffle((fresh.length >= n ? fresh : P).slice()).slice(0, n);
+  cur = 0; doneN = 0; passedAt = 0; unlockTapped = false;
+  show('readS'); drawStars(); loadSentence();
+}
+function loadSentence() {
+  halt(); sentenceDone = false; committed = {}; autoLeft = 0;
+  an = RT.analyse(set[cur]); remember(set[cur]);
+  $('label').textContent = 'Sentence ' + (cur + 1) + ' of ' + set.length;
+  var box = $('sentence'); box.textContent = '';
+  an.words.forEach(function (w, i) {
+    if (i) box.appendChild(document.createTextNode(' '));
+    var sp = document.createElement('span'); sp.className = 'w'; sp.textContent = w.text; box.appendChild(sp);
+  });
+  $('card').classList.remove('done'); $('heard').textContent = '';
+  if (SR) say(cur === 0 ? 'Tap the microphone, then read the sentence out loud.' : 'Next one! Tap the microphone and read.', '');
+  else say('This page needs Safari on an iPad or iPhone.', 'warn');
+  $('skipB').hidden = pool().length <= set.length;
+  paint(); micUI();
+}
+function hits() { var h = {}, k; for (k in committed) h[k] = 1; if (sess) for (k in sess.hit) h[k] = 1; return h; }
+function need() { return Math.max(1, Math.ceil(an.tokens.length * S.strict / 100 - 1e-9)); }
+function paint() {
+  var h = hits(), spans = $('sentence').children, got = 0, k;
+  an.words.forEach(function (w, i) {
+    var ok = w.idx.length > 0 && w.idx.every(function (t) { return h[t]; });
+    if (spans[i]) spans[i].classList.toggle('ok', ok);
+  });
+  for (k in h) got++;
+  return got;
+}
+function micUI() {
+  var b = $('micB');
+  b.classList.toggle('on', listening);
+  b.disabled = !SR || sentenceDone;
+  $('micT').textContent = listening ? 'Listening\u2026' : 'Tap and read';
+  b.setAttribute('aria-label', listening ? 'Stop listening' : 'Start reading out loud');
+}
+
+// ---- Listening ----
+function halt() {
+  seq++; clearTimers();
+  if (sess) {
+    for (var k in sess.hit) committed[k] = 1;
+    try { sess.rec.abort(); } catch (e) {}
+  }
+  sess = null; listening = false;
+  if (an) micUI();
+}
+function watchdog(my) { setTimeout(function () { if (my === seq && listening) { onEnd(); seq++; } }, 1500); }
+function listen(auto) {
+  if (!SR) { say('This page needs Safari on an iPad or iPhone.', 'warn'); return; }
+  if (sentenceDone || listening) return;
+  var my = ++seq, rec;
+  try { rec = new SR(); } catch (e) { say('Listening is not available here.', 'warn'); return; }
+  sess = { rec: rec, auto: auto, got: false, err: '', hit: {}, stopped: false };
+  rec.lang = S.lang; rec.continuous = false; rec.interimResults = true;
+  try { rec.maxAlternatives = 3; } catch (e) {}
+  rec.onresult = function (e) { if (my === seq) onResult(e); };
+  rec.onerror = function (e) { if (my === seq) onError(e && e.error); };
+  rec.onend = function () { if (my === seq) onEnd(); };
+  try { rec.start(); }
+  catch (e) { sess = null; say(auto ? 'Tap the microphone and keep reading. The green words are done.' : 'The microphone could not start. Tap it again.', 'warn'); micUI(); return; }
+  listening = true; micUI();
+  if (!auto) say('Listening\u2026 read the sentence out loud.', '');
+  clearTimers();
+  timers.push(setTimeout(function () { if (my === seq && listening && sess && !sess.got) { try { rec.abort(); } catch (e) {} watchdog(my); } }, 10000));
+  timers.push(setTimeout(function () { if (my === seq && listening) { if (sess) sess.stopped = true; try { rec.stop(); } catch (e) {} watchdog(my); } }, 45000));
+}
+function onResult(e) {
+  if (!sess || sentenceDone) return;
+  sess.got = true;
+  var res = e.results || [], alts = 1, i, k, shown = '';
+  for (i = 0; i < res.length; i++) alts = Math.max(alts, res[i].length || 1);
+  for (k = 0; k < alts; k++) {
+    var parts = [];
+    for (i = 0; i < res.length; i++) {
+      var r = res[i], a = r[Math.min(k, (r.length || 1) - 1)];
+      if (a && a.transcript) parts.push(a.transcript);
+    }
+    var text = parts.join(' ');
+    if (k === 0) shown = text;
+    RT.align(an.tokens, RT.normTokens(text)).forEach(function (t) { sess.hit[t] = 1; });
+  }
+  shown = shown.replace(/\s+/g, ' ').trim();
+  $('heard').textContent = shown ? 'I heard: \u201c' + (shown.length > 90 ? '\u2026' + shown.slice(-90) : shown) + '\u201d' : '';
+  // Pass straight away only once the end of the sentence is heard, so the kid isn't cut off mid-sentence.
+  // Otherwise the check happens when listening stops (onEnd).
+  var got = paint(), h = hits();
+  if (got === an.tokens.length || (got >= need() && h[an.tokens.length - 1])) passSentence();
+}
+function onError(code) {
+  if (!sess || code === 'aborted') return;
+  sess.err = code || 'error';
+  if (sess.auto && (code === 'not-allowed' || code === 'service-not-allowed' || code === 'no-speech')) {
+    say('Tap the microphone and keep reading. The green words are done.', ''); return;
+  }
+  var msg = {
+    'not-allowed': 'The microphone is not allowed. Ask a parent to open Parent and follow the help.',
+    'service-not-allowed': 'Listening is turned off on this iPad. Ask a parent to turn on Dictation.',
+    'no-speech': 'I didn\u2019t hear anything. Tap the microphone and read in a loud voice.',
+    'audio-capture': 'I can\u2019t find a microphone.',
+    'network': 'Listening needs the internet. Check the Wi-Fi, then tap the microphone.'
+  }[code];
+  if (code === 'language-not-supported' && S.lang !== 'en-US') { S.lang = 'en-US'; saveSettings(); msg = 'Switched to US English. Tap the microphone again.'; }
+  say(msg || 'Something went wrong. Tap the microphone to try again.', 'warn');
+}
+function onEnd() {
+  clearTimers();
+  var s = sess; sess = null; listening = false;
+  if (s) for (var k in s.hit) committed[k] = 1;
+  micUI();
+  if (sentenceDone || !s) return;
+  if (paint() >= need()) { passSentence(); return; }
+  if (s.err) return;
+  if (s.got && !s.stopped && autoLeft > 0 && !document.hidden) {
+    autoLeft--;
+    var my = seq;
+    setTimeout(function () { if (my === seq && !sentenceDone && !listening && !document.hidden) listen(true); }, 150);
+    return;
+  }
+  if (!s.got) say(s.auto ? 'Tap the microphone and keep reading. The green words are done.' : 'I didn\u2019t hear anything. Tap the microphone and read in a loud voice.', s.auto ? '' : 'warn');
+  else say('Good try! Tap the microphone and read it again. The green words are done.', '');
+}
+function passSentence() {
+  if (sentenceDone) return;
+  sentenceDone = true;
+  halt();
+  $('card').classList.add('done');
+  say(['Well read!', 'Great job!', 'Super reading!', 'Excellent!', 'You did it!'][Math.floor(Math.random() * 5)] + ' \u2713', 'good');
+  doneN++; drawStars(); micUI();
+  var my = seq;
+  clearTimeout(advanceTimer);
+  advanceTimer = setTimeout(function () {
+    if (my !== seq) return;
+    if (cur + 1 < set.length) { cur++; loadSentence(); } else finish();
+  }, 1500);
+}
+function finish() {
+  halt(); passedAt = Date.now(); unlockTapped = false;
+  logRead(set.length, S.passage.trim() ? 'passage' : 'built-in');
+  $('doneMsg').textContent = 'You read ' + set.length + (set.length === 1 ? ' sentence' : ' sentences') + ' out loud.';
+  $('doneStatus').textContent = '';
+  show('doneS');
+}
+
+$('micB').onclick = function () {
+  if (listening) { if (sess) { sess.stopped = true; try { sess.rec.stop(); } catch (e) {} watchdog(seq); } return; }
+  autoLeft = 3; listen(false);
+};
+$('skipB').onclick = function () {
+  if (sentenceDone) return;
+  var P = pool();
+  var opts = P.filter(function (s) { return set.indexOf(s) < 0 && recent.indexOf(s) < 0; });
+  if (!opts.length) opts = P.filter(function (s) { return set.indexOf(s) < 0; });
+  if (!opts.length) return;
+  set[cur] = opts[Math.floor(Math.random() * opts.length)];
+  loadSentence();
+};
+$('unlockB').onclick = function () {
+  if (!passedAt || Date.now() - passedAt > 10 * 60 * 1000) { newSession(); return; }
+  unlockTapped = true;
+  $('doneStatus').textContent = 'Opening Shortcuts\u2026';
+  go('shortcuts://run-shortcut?name=' + encodeURIComponent(S.shortcut));
+};
+$('againB').onclick = function () { newSession(); };
+document.addEventListener('visibilitychange', function () {
+  if (document.hidden) { if (listening) halt(); return; }
+  if (!$('doneS').hidden && (unlockTapped || Date.now() - passedAt > 5 * 60 * 1000)) newSession();
+});
+
+// ---- Parent settings ----
+function logRead(n, src) {
+  try {
+    var L = JSON.parse(localStorage.getItem('rt.log') || '[]');
+    L.unshift({ t: Date.now(), n: n, src: src });
+    localStorage.setItem('rt.log', JSON.stringify(L.slice(0, 30)));
+  } catch (e) {}
+}
+function fmt(d) {
+  function p(n) { return (n < 10 ? '0' : '') + n; }
+  return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()] + ' ' + p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+function drawLog() {
+  var ul = $('log'), L = []; ul.textContent = '';
+  try { L = JSON.parse(localStorage.getItem('rt.log') || '[]'); } catch (e) {}
+  if (!L.length) { var li0 = document.createElement('li'); li0.textContent = 'Nothing yet.'; ul.appendChild(li0); return; }
+  L.forEach(function (x) {
+    var li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('span');
+    a.textContent = fmt(new Date(x.t));
+    b.textContent = x.n + (x.n === 1 ? ' sentence' : ' sentences') + (x.src === 'passage' ? ' from the passage' : '');
+    li.appendChild(a); li.appendChild(b); ul.appendChild(li);
+  });
+}
+function preview() {
+  var v = $('passage').value, n = RT.splitSentences(v).length;
+  $('pvw').textContent = v.trim() ? n + (n === 1 ? ' sentence' : ' sentences') + ' found.' : 'Empty, so the built-in sentences are used.';
+}
+function fillSettings() {
+  $('passage').value = S.passage; $('count').value = String(S.count); $('strict').value = String(S.strict);
+  $('lang').value = S.lang; $('scName').value = S.shortcut; $('newPin').value = '';
+  $('pinNote').textContent = S.pin ? 'A PIN is set. Type a new one only to change it.' : 'No PIN yet. Set one so these settings can\u2019t be changed by your kid.';
+  preview(); drawLog();
+}
+function openSettings() { $('pinGate').hidden = true; $('settings').hidden = false; $('saveMsg').textContent = ''; $('saveMsg').className = 'msg'; fillSettings(); }
+$('parentB').onclick = function () {
+  halt(); clearTimeout(advanceTimer); show('parentS');
+  if (S.pin) {
+    $('pinGate').hidden = false; $('settings').hidden = true; $('pinIn').value = ''; $('pinErr').textContent = '';
+    setTimeout(function () { $('pinIn').focus(); }, 60);
+  } else openSettings();
+};
+$('pinOk').onclick = function () {
+  if ($('pinIn').value === S.pin) openSettings();
+  else { $('pinErr').textContent = 'Wrong PIN.'; $('pinIn').value = ''; }
+};
+$('pinIn').onkeydown = function (e) { if (e.key === 'Enter') $('pinOk').click(); };
+$('pinCancel').onclick = function () { newSession(); };
+$('closeB').onclick = function () { newSession(); };
+$('passage').oninput = preview;
+$('saveB').onclick = function () {
+  var p = $('newPin').value.trim(), m = $('saveMsg');
+  if (p && !/^\d{4,8}$/.test(p)) { m.textContent = 'The PIN must be 4 to 8 digits.'; m.className = 'msg err'; return; }
+  S.passage = $('passage').value; S.count = +$('count').value; S.strict = +$('strict').value;
+  S.lang = $('lang').value; S.shortcut = $('scName').value.trim() || DEF.shortcut;
+  if (p) S.pin = p;
+  saveSettings(); fillSettings();
+  m.textContent = 'Saved.'; m.className = 'msg ok';
+};
+$('testB').onclick = function () { go('shortcuts://run-shortcut?name=' + encodeURIComponent($('scName').value.trim() || DEF.shortcut)); };
+
+newSession();
+</script>
+</body>
+</html>
