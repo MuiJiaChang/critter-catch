@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Reading Time</title>
-<meta name="claude:search" content="A read-aloud page for kids: it shows a short sentence, listens through the iPad's speech recognition while the child reads it out loud, and turns each word green as it is heard. After three sentences it can run a Shortcuts shortcut to unlock the iPad. A parent can paste the week's reading passage behind a PIN. White card on black, big rounded text, gold stars for progress.">
+<meta name="claude:search" content="A reading and maths page for kids that can unlock the iPad. Reading: it shows a short sentence, listens through the iPad's speech recognition while the child reads it out loud, and turns each word green as it is heard. Maths: sums answered on a big number pad. After the set number of sentences and sums it can run a Shortcuts shortcut to unlock the iPad. Behind a parent PIN you choose reading, maths, both or the child's choice, paste the week's reading passage and pick the times tables. White card on black, big rounded text, gold stars for progress.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Reading Time">
@@ -30,7 +30,9 @@ header{display:flex;align-items:center;gap:12px;min-height:44px}
 h1{margin:0;font-size:28px;font-weight:700;display:flex;align-items:center;gap:10px}
 h1 svg{width:36px;height:36px;flex:none}
 .stars{margin-left:auto;display:flex;gap:6px}
+.stars.many{gap:4px}
 .star{display:inline-block;width:36px;height:36px}
+.stars.many .star{width:28px;height:28px}
 .star svg{width:100%;height:100%;display:block}
 .star path{fill:#e7eaf0;stroke:#c9ced8;stroke-width:1.4;stroke-linejoin:round;transition:fill .3s,stroke .3s}
 .star.on path{fill:var(--gold);stroke:#e0a400}
@@ -46,16 +48,33 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;justify-conten
 .mic{display:flex;align-items:center;justify-content:center;gap:14px;width:min(440px,100%);height:92px;border-radius:46px;background:var(--green);color:#fff;font-size:28px;font-weight:700;box-shadow:0 6px 0 var(--greend);transition:transform .1s,box-shadow .1s}
 .mic:active{transform:translateY(3px);box-shadow:0 3px 0 var(--greend)}
 .mic svg{width:40px;height:40px;flex:none}
+.mic .emo{font-size:36px;line-height:1}
 .mic.on{background:var(--red);box-shadow:0 6px 0 var(--redd);animation:pulse 1.2s ease-in-out infinite}
 .mic:disabled{background:#c9ced8;box-shadow:0 6px 0 #aab1bd;cursor:default;animation:none}
-.mic.unlock{background:var(--blue);box-shadow:0 6px 0 var(--blued)}
-.mic.unlock:active{box-shadow:0 3px 0 var(--blued)}
+.mic.blue{background:var(--blue);box-shadow:0 6px 0 var(--blued)}
+.mic.blue:active{box-shadow:0 3px 0 var(--blued)}
 @keyframes pulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.15)}}
 @keyframes pop{from{transform:scale(.4);opacity:.3}to{transform:scale(1);opacity:1}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-10px)}40%{transform:translateX(10px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
 .status{min-height:1.4em;margin:0;font-size:21px;text-align:center;font-weight:600}
 .status.good{color:var(--greend)}
 .status.warn{color:#b3261e}
 .skip{font-size:17px;color:var(--muted);text-decoration:underline;text-underline-offset:3px;padding:8px}
+.choices{display:flex;flex-direction:column;align-items:center;gap:18px;width:100%;margin-top:6px}
+.sum{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.3em;font-size:clamp(44px,5vw + 22px,76px);line-height:1.2;font-weight:700;font-variant-numeric:tabular-nums}
+.ans{display:inline-block;min-width:2.2em;padding:.04em .25em;border-radius:.2em;background:#f1f3f6;box-shadow:inset 0 -4px 0 #d5d9e0;text-align:center;transition:background-color .25s,color .25s}
+.ans.empty{color:#aab1bd}
+.mcard.done .ans{background:var(--okbg);color:var(--oktx);box-shadow:none}
+.mcard.bad{border-color:#f2b8b5;animation:shake .4s}
+.mcard.bad .ans{color:#b3261e}
+.mcard.shown{border-color:#b9d0fb;background:#f3f7ff}
+.mcard.shown .ans{background:#e2ecff;color:var(--blued);box-shadow:none}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;width:min(420px,100%)}
+.pad button{display:flex;align-items:center;justify-content:center;height:72px;border-radius:20px;background:#f1f3f6;box-shadow:0 4px 0 #d5d9e0;font-size:32px;font-weight:700;font-variant-numeric:tabular-nums;transition:transform .08s,box-shadow .08s}
+.pad button:active{transform:translateY(2px);box-shadow:0 2px 0 #d5d9e0}
+.pad button svg{width:34px;height:34px}
+.pad .ok{background:var(--green);color:#fff;box-shadow:0 4px 0 var(--greend);font-size:24px}
+.pad .ok:active{box-shadow:0 2px 0 var(--greend)}
 .party{font-size:88px;line-height:1;animation:pop .6s cubic-bezier(.3,1.6,.5,1)}
 .doneH{margin:0;font-size:40px;font-weight:700;text-align:center}
 .sub{margin:0;font-size:22px;color:var(--muted);text-align:center}
@@ -63,13 +82,18 @@ footer{display:flex;justify-content:flex-end}
 .parentB{font-size:15px;color:var(--muted);padding:8px 4px}
 .panel{justify-content:flex-start;align-items:stretch;gap:16px;width:100%;max-width:660px;margin:0 auto}
 .panel h2{margin:4px 0 0;font-size:26px}
-.panel h3{margin:8px 0 0;font-size:20px}
+.panel h3{margin:6px 0 0;font-size:20px}
 .stack{display:flex;flex-direction:column;gap:16px}
 .row{display:flex;gap:14px;flex-wrap:wrap}
 .field{display:flex;flex-direction:column;gap:6px;flex:1 1 220px}
 .stack>.field{flex:none}
-.field label{font-weight:600;font-size:17px}
+.field label,.flabel{font-weight:600;font-size:17px}
 .field small{color:var(--muted);font-size:15px}
+.checks{display:flex;flex-wrap:wrap;gap:8px 18px;padding-top:4px}
+.checks label{display:flex;align-items:center;gap:8px;font-weight:500;font-size:17px}
+.checks input{width:22px;height:22px;margin:0;accent-color:var(--green)}
+.inline{display:flex;align-items:center;gap:10px}
+.inline select{flex:1}
 textarea,select,input[type=text]{width:100%;border:2px solid var(--line);border-radius:14px;padding:10px 12px;background:#fff;font-size:18px;-webkit-appearance:none;appearance:none}
 select{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23141414' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 14px center/13px 9px;padding-right:38px}
 textarea{min-height:170px;resize:vertical;line-height:1.45}
@@ -84,16 +108,25 @@ textarea{min-height:170px;resize:vertical;line-height:1.45}
 .help b{color:var(--ink)}
 .log{list-style:none;margin:0;padding:0;font-size:16px}
 .log li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line)}
-@media (max-width:560px){.sheet{padding-left:calc(env(safe-area-inset-left) + 14px);padding-right:calc(env(safe-area-inset-right) + 14px)}.card{padding:22px 14px}.mic{height:80px;font-size:24px}h1{font-size:24px}.star{width:28px;height:28px}}
+@media (max-width:560px){.sheet{padding-left:calc(env(safe-area-inset-left) + 14px);padding-right:calc(env(safe-area-inset-right) + 14px)}.card{padding:22px 14px}.mic{height:80px;font-size:24px}h1{font-size:24px}.star{width:28px;height:28px}.stars.many .star{width:22px;height:22px}.pad button{height:64px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <div class="sheet">
 <header>
-  <h1><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.4C9.9 4.9 7 4.4 3.3 4.9v13.3c3.6-.5 6.6 0 8.7 1.5 2.1-1.5 5.1-2 8.7-1.5V4.9c-3.7-.5-6.6 0-8.7 1.5z" fill="#2fbf71"/><path d="M12 6.4v13.2" stroke="#fff" stroke-width="1.4"/></svg>Reading Time</h1>
+  <h1><svg id="icoBook" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.4C9.9 4.9 7 4.4 3.3 4.9v13.3c3.6-.5 6.6 0 8.7 1.5 2.1-1.5 5.1-2 8.7-1.5V4.9c-3.7-.5-6.6 0-8.7 1.5z" fill="#2fbf71"/><path d="M12 6.4v13.2" stroke="#fff" stroke-width="1.4"/></svg><svg id="icoMath" viewBox="0 0 24 24" aria-hidden="true" style="display:none"><rect x="3" y="3" width="18" height="18" rx="4.5" fill="#2f7df6"/><path d="M7 8.6h3.6M8.8 6.8v3.6M13.4 8.6H17M7.4 14l2.8 2.8M10.2 14l-2.8 2.8M13.4 14.2H17M13.4 16.8H17" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/></svg><span id="titleT">Reading Time</span></h1>
   <div class="stars" id="stars" role="img" aria-label="Progress"></div>
 </header>
+
+<main id="chooseS" hidden>
+  <h2 class="doneH">What will you do?</h2>
+  <p class="sub" id="chooseSub"></p>
+  <div class="choices">
+    <button class="mic" id="pickRead" type="button"><span class="emo" aria-hidden="true">📖</span><span>Read</span></button>
+    <button class="mic blue" id="pickMath" type="button"><span class="emo" aria-hidden="true">🔢</span><span>Maths</span></button>
+  </div>
+</main>
 
 <main id="readS">
   <p class="label" id="label">Sentence 1 of 3</p>
@@ -104,11 +137,25 @@ textarea{min-height:170px;resize:vertical;line-height:1.45}
   <button class="skip" id="skipB" type="button">Try a different sentence</button>
 </main>
 
+<main id="mathS" hidden>
+  <p class="label" id="mLabel">Sum 1 of 3</p>
+  <div class="card mcard" id="mCard"><div class="sum"><span id="mQ"></span><span>=</span><span class="ans empty" id="mAns">?</span></div></div>
+  <div class="pad" id="pad">
+    <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button>
+    <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button>
+    <button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button>
+    <button type="button" data-k="back" aria-label="Delete"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6-7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 9.5l5 5M17 9.5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    <button type="button" data-k="0">0</button>
+    <button type="button" data-k="ok" class="ok">Check</button>
+  </div>
+  <p class="status" id="mStatus" aria-live="polite"></p>
+</main>
+
 <main id="doneS" hidden>
   <div class="party" aria-hidden="true">🎉</div>
-  <h2 class="doneH">Great reading!</h2>
+  <h2 class="doneH" id="doneH">Great reading!</h2>
   <p class="sub" id="doneMsg"></p>
-  <button class="mic unlock" id="unlockB" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5" fill="currentColor"/><path d="M8 10.5V7.5a4 4 0 0 1 7.6-1.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span>Unlock</span></button>
+  <button class="mic blue" id="unlockB" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5" fill="currentColor"/><path d="M8 10.5V7.5a4 4 0 0 1 7.6-1.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span>Unlock</span></button>
   <p class="status" id="doneStatus" aria-live="polite"></p>
   <button class="skip" id="againB" type="button">Read more</button>
 </main>
@@ -121,20 +168,32 @@ textarea{min-height:170px;resize:vertical;line-height:1.45}
     <div class="row btns"><button class="btn" id="pinOk" type="button">Open</button><button class="btn alt" id="pinCancel" type="button">Back</button></div>
   </section>
   <section id="settings" class="stack" hidden>
+    <div class="field"><label for="mode">What unlocks the iPad</label><select id="mode"><option value="reading">Reading</option><option value="maths">Maths</option><option value="both">Reading and maths</option><option value="choose">Kid chooses reading or maths</option></select></div>
+    <h3>Reading</h3>
     <div class="field"><label for="passage">This week's passage</label><textarea id="passage" placeholder="Paste the passage here. Leave it empty to use the built-in sentences."></textarea><small id="pvw"></small></div>
     <div class="row">
       <div class="field"><label for="count">Sentences to unlock</label><select id="count"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></div>
       <div class="field"><label for="strict">How exact</label><select id="strict"><option value="60">Easy (60% of the words)</option><option value="80">Normal (80% of the words)</option><option value="90">Strict (90% of the words)</option><option value="100">Every word</option></select></div>
     </div>
+    <div class="field"><label for="lang">English the iPad listens for</label><select id="lang"><option value="en-US">US English</option><option value="en-GB">UK English</option><option value="en-SG">Singapore English</option><option value="en-AU">Australian English</option><option value="en-IN">Indian English</option></select></div>
+    <h3>Maths</h3>
     <div class="row">
-      <div class="field"><label for="lang">English the iPad listens for</label><select id="lang"><option value="en-US">US English</option><option value="en-GB">UK English</option><option value="en-SG">Singapore English</option><option value="en-AU">Australian English</option><option value="en-IN">Indian English</option></select></div>
-      <div class="field"><label for="scName">Shortcut name</label><input id="scName" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><small>Must match the shortcut's name exactly.</small></div>
+      <div class="field"><label for="mcount">Sums to unlock</label><select id="mcount"></select></div>
+      <div class="field"><label for="amax">Add and subtract up to</label><select id="amax"><option>10</option><option>20</option><option>50</option><option>100</option><option>1000</option></select></div>
     </div>
-    <div class="field"><label for="newPin">New parent PIN (4 to 8 digits)</label><input id="newPin" class="pin" type="text" inputmode="numeric" autocomplete="off" autocorrect="off" maxlength="8"><small id="pinNote"></small></div>
+    <div class="row">
+      <div class="field"><span class="flabel">Kinds of sums</span><div class="checks" id="ops"><label><input type="checkbox" value="add">Add (+)</label><label><input type="checkbox" value="sub">Subtract (&minus;)</label><label><input type="checkbox" value="mul">Times (&times;)</label><label><input type="checkbox" value="div">Divide (&divide;)</label></div></div>
+      <div class="field"><label for="tmin">Times tables, for &times; and &divide;</label><div class="inline"><select id="tmin" aria-label="Times tables from"></select><span>to</span><select id="tmax" aria-label="Times tables to"></select></div></div>
+    </div>
+    <h3>Unlock</h3>
+    <div class="row">
+      <div class="field"><label for="scName">Shortcut name</label><input id="scName" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><small>Must match the shortcut's name exactly.</small></div>
+      <div class="field"><label for="newPin">New parent PIN (4 to 8 digits)</label><input id="newPin" class="pin" type="text" inputmode="numeric" autocomplete="off" autocorrect="off" maxlength="8"><small id="pinNote"></small></div>
+    </div>
     <div class="row btns"><button class="btn" id="saveB" type="button">Save</button><button class="btn alt" id="testB" type="button">Test the unlock</button><button class="btn alt" id="closeB" type="button">Close</button></div>
     <p class="msg" id="saveMsg" aria-live="polite"></p>
     <p class="help"><b>If the microphone doesn't work:</b> open Settings › Apps › Safari › Microphone and choose Allow (on older iPads it's Settings › Safari). Turn on Settings › General › Keyboard › Dictation. If Screen Time is on, check that Siri &amp; Dictation is allowed under Content &amp; Privacy Restrictions. Listening needs the internet.<br><b>These settings stay on this iPad only.</b> The Home Screen version keeps its own copy, separate from Safari, so set them up there.</p>
-    <h3>Reading log</h3>
+    <h3>Log</h3>
     <ul class="log" id="log"></ul>
   </section>
 </main>
@@ -143,7 +202,7 @@ textarea{min-height:170px;resize:vertical;line-height:1.45}
 </div>
 
 <script id="core">
-// Word matching for Reading Time. No page access here, so it can be tested on its own.
+// Word matching and sum making for Reading Time. No page access here, so it can be tested on its own.
 var RT = (function () {
   'use strict';
   // Words that sound alike, plus UK and US spellings. The first word of each group is the one both sides are turned into.
@@ -307,6 +366,29 @@ var RT = (function () {
 
   return { normTokens: normTokens, same: same, align: align, analyse: analyse, splitSentences: splitSentences, numberWords: numberWords };
 })();
+
+// Sums. Subtraction never goes below zero and division always comes out whole.
+var MT = (function () {
+  'use strict';
+  function rnd(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
+  function make(o) {
+    var ops = o.ops && o.ops.length ? o.ops : ['mul'];
+    var op = ops[Math.floor(Math.random() * ops.length)], a, b, ans, sym, max = Math.max(5, o.max || 20);
+    var lo = Math.max(1, Math.min(o.tMin || 2, o.tMax || 9)), hi = Math.max(lo, o.tMin || 2, o.tMax || 9);
+    if (op === 'add') { a = rnd(1, max - 1); b = rnd(1, max - a); ans = a + b; sym = '+'; }
+    else if (op === 'sub') { a = rnd(2, max); b = rnd(1, a - 1); ans = a - b; sym = '\u2212'; }
+    else if (op === 'div') { b = rnd(lo, hi); ans = rnd(2, 10); a = b * ans; sym = '\u00f7'; }
+    else { var t = rnd(lo, hi), f = rnd(2, 10); if (Math.random() < 0.5) { a = t; b = f; } else { a = f; b = t; } ans = a * b; sym = '\u00d7'; op = 'mul'; }
+    return { op: op, a: a, b: b, ans: ans, text: a + ' ' + sym + ' ' + b };
+  }
+  function set(o, n) {
+    var out = [], seen = {}, tries = 0, q;
+    while (out.length < n && tries < 300) { tries++; q = make(o); if (seen[q.text]) continue; seen[q.text] = 1; out.push(q); }
+    while (out.length < n) out.push(make(o));
+    return out;
+  }
+  return { make: make, set: set };
+})();
 </script>
 
 <script>
@@ -352,22 +434,34 @@ var BUILTIN = [
   'The rabbit eats carrots in the garden.',
   'Please share your toys with your friends.'
 ];
-var DEF = { passage: '', count: 3, strict: 80, lang: 'en-US', shortcut: 'Reading Unlock', pin: '' };
+var DEF = { passage: '', count: 3, strict: 80, lang: 'en-US', shortcut: 'Reading Unlock', pin: '',
+            mode: 'reading', mcount: 3, ops: ['mul'], tmin: 2, tmax: 9, amax: 20 };
+var MODES = ['reading', 'maths', 'both', 'choose'], OPS = ['add', 'sub', 'mul', 'div'], AMAX = [10, 20, 50, 100, 1000];
 var S = loadSettings();
 var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
 var STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg>';
 
-var set = [], cur = 0, doneN = 0, an = null, committed = {}, sess = null, seq = 0, listening = false,
-    sentenceDone = false, timers = [], passedAt = 0, unlockTapped = false, recent = [], autoLeft = 0, advanceTimer = 0;
+var tasks = [], cur = 0, doneN = 0, an = null, committed = {}, sess = null, seq = 0, listening = false,
+    taskDone = false, timers = [], passedAt = 0, unlockTapped = false, recent = [], autoLeft = 0, advanceTimer = 0,
+    mAns = '', mTries = 0;
 
 function $(id) { return document.getElementById(id); }
+function clampInt(v, a, b, d) { v = parseInt(v, 10); return isNaN(v) ? d : Math.min(b, Math.max(a, v)); }
 function loadSettings() {
   var o = {}, s = {}, k;
   try { o = JSON.parse(localStorage.getItem('rt.settings') || '{}') || {}; } catch (e) {}
   for (k in DEF) s[k] = (k in o) ? o[k] : DEF[k];
-  s.count = Math.min(6, Math.max(1, +s.count || 3));
+  s.count = clampInt(s.count, 1, 6, 3);
+  s.mcount = clampInt(s.mcount, 1, 10, 3);
   s.strict = [60, 80, 90, 100].indexOf(+s.strict) >= 0 ? +s.strict : 80;
-  s.passage = String(s.passage || ''); s.shortcut = String(s.shortcut || DEF.shortcut); s.pin = String(s.pin || '');
+  s.mode = MODES.indexOf(s.mode) >= 0 ? s.mode : 'reading';
+  s.ops = (Array.isArray(s.ops) ? s.ops : []).filter(function (x) { return OPS.indexOf(x) >= 0; });
+  if (!s.ops.length) s.ops = ['mul'];
+  s.tmin = clampInt(s.tmin, 1, 12, 2); s.tmax = clampInt(s.tmax, 1, 12, 9);
+  if (s.tmin > s.tmax) { k = s.tmin; s.tmin = s.tmax; s.tmax = k; }
+  s.amax = AMAX.indexOf(+s.amax) >= 0 ? +s.amax : 20;
+  s.passage = String(s.passage || ''); s.shortcut = String(s.shortcut || DEF.shortcut);
+  s.pin = String(s.pin || ''); s.lang = String(s.lang || 'en-US');
   return s;
 }
 function saveSettings() { try { localStorage.setItem('rt.settings', JSON.stringify(S)); } catch (e) {} }
@@ -375,48 +469,103 @@ function pool() { var p = RT.splitSentences(S.passage); return p.length ? p : BU
 function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 function remember(s) { recent.push(s); if (recent.length > 12) recent.shift(); }
 function say(text, kind) { var el = $('status'); el.textContent = text || ''; el.className = 'status' + (kind ? ' ' + kind : ''); }
+function mSay(text, kind) { var el = $('mStatus'); el.textContent = text || ''; el.className = 'status' + (kind ? ' ' + kind : ''); }
 function clearTimers() { timers.forEach(clearTimeout); timers = []; }
 function go(url) { window.location.href = url; }
+function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+function countOf(type, upto) { var n = 0, e = upto == null ? tasks.length : upto; for (var i = 0; i < e; i++) if (tasks[i].type === type) n++; return n; }
+function mathOpts() { return { ops: S.ops, tMin: S.tmin, tMax: S.tmax, max: S.amax }; }
+function praise(type) {
+  var r = type === 'read' ? ['Well read!', 'Great job!', 'Super reading!', 'Excellent!', 'You did it!'] : ['Correct!', 'Great job!', 'Super!', 'Excellent!', 'You got it!'];
+  return r[Math.floor(Math.random() * r.length)];
+}
 
 function show(id) {
-  ['readS', 'doneS', 'parentS'].forEach(function (x) { $(x).hidden = x !== id; });
+  ['chooseS', 'readS', 'mathS', 'doneS', 'parentS'].forEach(function (x) { $(x).hidden = x !== id; });
   $('parentB').hidden = id === 'parentS';
   $('stars').style.visibility = id === 'parentS' ? 'hidden' : '';
   window.scrollTo(0, 0);
 }
+function setTitle(type) {
+  var m = type === 'sum';
+  $('titleT').textContent = m ? 'Maths Time' : 'Reading Time';
+  $('icoBook').style.display = m ? 'none' : '';
+  $('icoMath').style.display = m ? '' : 'none';
+}
 function drawStars() {
   var box = $('stars'); box.textContent = '';
-  for (var i = 0; i < set.length; i++) {
+  box.classList.toggle('many', tasks.length > 4);
+  for (var i = 0; i < tasks.length; i++) {
     var d = document.createElement('span');
     d.className = 'star' + (i < doneN ? ' on' : '');
     d.innerHTML = STAR; box.appendChild(d);
   }
-  box.setAttribute('aria-label', doneN + ' of ' + set.length + ' read');
+  box.setAttribute('aria-label', doneN + ' of ' + tasks.length + ' done');
 }
 
-// ---- One reading round ----
+// ---- One round: sentences, sums or both ----
 function newSession() {
   halt(); clearTimeout(advanceTimer);
+  passedAt = 0; unlockTapped = false; tasks = []; cur = 0; doneN = 0;
+  if (S.mode === 'choose') {
+    setTitle('read'); drawStars();
+    $('chooseSub').textContent = 'Read ' + plural(Math.min(S.count, pool().length), 'sentence', 'sentences') + ' or answer ' + plural(S.mcount, 'sum', 'sums') + ' to unlock.';
+    show('chooseS'); return;
+  }
+  startTasks(S.mode);
+}
+function startTasks(mode) {
+  halt(); clearTimeout(advanceTimer);
+  tasks = [];
+  if (mode === 'reading' || mode === 'both') pickSentences().forEach(function (t) { tasks.push({ type: 'read', text: t }); });
+  if (mode === 'maths' || mode === 'both') MT.set(mathOpts(), S.mcount).forEach(function (q) { tasks.push({ type: 'sum', q: q }); });
+  cur = 0; doneN = 0; passedAt = 0; unlockTapped = false;
+  drawStars(); loadTask();
+}
+function pickSentences() {
   var P = pool(), n = Math.max(1, Math.min(S.count, P.length));
   var fresh = P.filter(function (s) { return recent.indexOf(s) < 0; });
-  set = shuffle((fresh.length >= n ? fresh : P).slice()).slice(0, n);
-  cur = 0; doneN = 0; passedAt = 0; unlockTapped = false;
-  show('readS'); drawStars(); loadSentence();
+  return shuffle((fresh.length >= n ? fresh : P).slice()).slice(0, n);
 }
-function loadSentence() {
-  halt(); sentenceDone = false; committed = {}; autoLeft = 0;
-  an = RT.analyse(set[cur]); remember(set[cur]);
-  $('label').textContent = 'Sentence ' + (cur + 1) + ' of ' + set.length;
+function loadTask() {
+  halt(); taskDone = false; committed = {}; autoLeft = 0;
+  var t = tasks[cur]; setTitle(t.type);
+  if (t.type === 'read') loadSentence(t); else loadSum(t);
+}
+function advance(ms) {
+  var my = seq; clearTimeout(advanceTimer);
+  advanceTimer = setTimeout(function () {
+    if (my !== seq) return;
+    if (cur + 1 < tasks.length) { cur++; loadTask(); } else finish();
+  }, ms);
+}
+function finish() {
+  halt(); passedAt = Date.now(); unlockTapped = false;
+  var r = countOf('read'), m = countOf('sum'), parts = [];
+  if (r) parts.push('read ' + plural(r, 'sentence', 'sentences') + ' out loud');
+  if (m) parts.push('answered ' + plural(m, 'sum', 'sums'));
+  $('doneH').textContent = r && m ? 'Great work!' : (m ? 'Great maths!' : 'Great reading!');
+  $('doneMsg').textContent = 'You ' + parts.join(' and ') + '.';
+  $('againB').textContent = r && m ? 'Do more' : (m ? 'Do more sums' : 'Read more');
+  $('doneStatus').textContent = '';
+  logRound(r, m, r && S.passage.trim() ? 'passage' : '');
+  show('doneS');
+}
+
+// ---- Reading ----
+function loadSentence(t) {
+  an = RT.analyse(t.text); remember(t.text);
+  $('label').textContent = 'Sentence ' + countOf('read', cur + 1) + ' of ' + countOf('read');
   var box = $('sentence'); box.textContent = '';
   an.words.forEach(function (w, i) {
     if (i) box.appendChild(document.createTextNode(' '));
     var sp = document.createElement('span'); sp.className = 'w'; sp.textContent = w.text; box.appendChild(sp);
   });
   $('card').classList.remove('done'); $('heard').textContent = '';
-  if (SR) say(cur === 0 ? 'Tap the microphone, then read the sentence out loud.' : 'Next one! Tap the microphone and read.', '');
+  if (SR) say(countOf('read', cur) === 0 ? 'Tap the microphone, then read the sentence out loud.' : 'Next one! Tap the microphone and read.', '');
   else say('This page needs Safari on an iPad or iPhone.', 'warn');
-  $('skipB').hidden = pool().length <= set.length;
-  paint(); micUI();
+  $('skipB').hidden = pool().length <= countOf('read');
+  show('readS'); paint(); micUI();
 }
 function hits() { var h = {}, k; for (k in committed) h[k] = 1; if (sess) for (k in sess.hit) h[k] = 1; return h; }
 function need() { return Math.max(1, Math.ceil(an.tokens.length * S.strict / 100 - 1e-9)); }
@@ -432,12 +581,10 @@ function paint() {
 function micUI() {
   var b = $('micB');
   b.classList.toggle('on', listening);
-  b.disabled = !SR || sentenceDone;
+  b.disabled = !SR || taskDone;
   $('micT').textContent = listening ? 'Listening\u2026' : 'Tap and read';
   b.setAttribute('aria-label', listening ? 'Stop listening' : 'Start reading out loud');
 }
-
-// ---- Listening ----
 function halt() {
   seq++; clearTimers();
   if (sess) {
@@ -450,7 +597,7 @@ function halt() {
 function watchdog(my) { setTimeout(function () { if (my === seq && listening) { onEnd(); seq++; } }, 1500); }
 function listen(auto) {
   if (!SR) { say('This page needs Safari on an iPad or iPhone.', 'warn'); return; }
-  if (sentenceDone || listening) return;
+  if (taskDone || listening) return;
   var my = ++seq, rec;
   try { rec = new SR(); } catch (e) { say('Listening is not available here.', 'warn'); return; }
   sess = { rec: rec, auto: auto, got: false, err: '', hit: {}, stopped: false };
@@ -468,7 +615,7 @@ function listen(auto) {
   timers.push(setTimeout(function () { if (my === seq && listening) { if (sess) sess.stopped = true; try { rec.stop(); } catch (e) {} watchdog(my); } }, 45000));
 }
 function onResult(e) {
-  if (!sess || sentenceDone) return;
+  if (!sess || taskDone) return;
   sess.got = true;
   var res = e.results || [], alts = 1, i, k, shown = '';
   for (i = 0; i < res.length; i++) alts = Math.max(alts, res[i].length || 1);
@@ -510,53 +657,105 @@ function onEnd() {
   var s = sess; sess = null; listening = false;
   if (s) for (var k in s.hit) committed[k] = 1;
   micUI();
-  if (sentenceDone || !s) return;
+  if (taskDone || !s) return;
   if (paint() >= need()) { passSentence(); return; }
   if (s.err) return;
   if (s.got && !s.stopped && autoLeft > 0 && !document.hidden) {
     autoLeft--;
     var my = seq;
-    setTimeout(function () { if (my === seq && !sentenceDone && !listening && !document.hidden) listen(true); }, 150);
+    setTimeout(function () { if (my === seq && !taskDone && !listening && !document.hidden) listen(true); }, 150);
     return;
   }
   if (!s.got) say(s.auto ? 'Tap the microphone and keep reading. The green words are done.' : 'I didn\u2019t hear anything. Tap the microphone and read in a loud voice.', s.auto ? '' : 'warn');
   else say('Good try! Tap the microphone and read it again. The green words are done.', '');
 }
 function passSentence() {
-  if (sentenceDone) return;
-  sentenceDone = true;
+  if (taskDone) return;
+  taskDone = true;
   halt();
   $('card').classList.add('done');
-  say(['Well read!', 'Great job!', 'Super reading!', 'Excellent!', 'You did it!'][Math.floor(Math.random() * 5)] + ' \u2713', 'good');
+  say(praise('read') + ' \u2713', 'good');
   doneN++; drawStars(); micUI();
-  var my = seq;
-  clearTimeout(advanceTimer);
-  advanceTimer = setTimeout(function () {
-    if (my !== seq) return;
-    if (cur + 1 < set.length) { cur++; loadSentence(); } else finish();
-  }, 1500);
-}
-function finish() {
-  halt(); passedAt = Date.now(); unlockTapped = false;
-  logRead(set.length, S.passage.trim() ? 'passage' : 'built-in');
-  $('doneMsg').textContent = 'You read ' + set.length + (set.length === 1 ? ' sentence' : ' sentences') + ' out loud.';
-  $('doneStatus').textContent = '';
-  show('doneS');
+  advance(1500);
 }
 
+// ---- Maths ----
+function loadSum(t) {
+  mAns = ''; mTries = 0;
+  $('mLabel').textContent = 'Sum ' + countOf('sum', cur + 1) + ' of ' + countOf('sum');
+  $('mQ').textContent = t.q.text;
+  $('mCard').className = 'card mcard';
+  drawAns();
+  mSay(countOf('sum', cur) === 0 ? 'Type the answer, then tap Check.' : 'Next one!', '');
+  show('mathS');
+}
+function drawAns() { var el = $('mAns'); el.textContent = mAns || '?'; el.classList.toggle('empty', !mAns); }
+function padKey(k) {
+  if ($('mathS').hidden || taskDone) return;
+  if (k === 'back') { mAns = mAns.slice(0, -1); drawAns(); return; }
+  if (k === 'ok') { checkSum(); return; }
+  if (/^\d$/.test(k) && mAns.length < 5) {
+    if (mAns === '0') mAns = '';
+    mAns += k; $('mCard').classList.remove('bad'); drawAns();
+  }
+}
+function checkSum() {
+  var t = tasks[cur], card = $('mCard');
+  if (!mAns) { mSay('Type your answer first.', ''); return; }
+  if (+mAns === t.q.ans) {
+    taskDone = true; card.classList.remove('bad'); card.classList.add('done');
+    mSay(praise('sum') + ' \u2713', 'good');
+    doneN++; drawStars(); advance(1200);
+    return;
+  }
+  mTries++;
+  card.classList.remove('bad'); void card.offsetWidth; card.classList.add('bad');
+  if (mTries < 2) {
+    mSay('Not quite. Try again!', 'warn');
+    mAns = ''; setTimeout(function () { if (!mAns) drawAns(); }, 450);
+    return;
+  }
+  // Second miss: let the shake play, show the answer, then a new sum has to be answered to earn this star.
+  taskDone = true;
+  mSay('Not quite.', 'warn');
+  var my = seq; clearTimeout(advanceTimer);
+  advanceTimer = setTimeout(function () {
+    if (my !== seq) return;
+    mAns = String(t.q.ans); drawAns();
+    card.classList.remove('bad'); card.classList.add('shown');
+    mSay(t.q.text + ' = ' + t.q.ans + '. Let\u2019s try a new one.', '');
+    advanceTimer = setTimeout(function () { if (my !== seq) return; tasks[cur] = { type: 'sum', q: newSum() }; loadTask(); }, 2600);
+  }, 650);
+}
+function newSum() {
+  var used = tasks.filter(function (x) { return x.type === 'sum'; }).map(function (x) { return x.q.text; }), q, i = 0;
+  do { q = MT.make(mathOpts()); i++; } while (used.indexOf(q.text) >= 0 && i < 50);
+  return q;
+}
+
+// ---- Buttons ----
 $('micB').onclick = function () {
   if (listening) { if (sess) { sess.stopped = true; try { sess.rec.stop(); } catch (e) {} watchdog(seq); } return; }
   autoLeft = 3; listen(false);
 };
 $('skipB').onclick = function () {
-  if (sentenceDone) return;
-  var P = pool();
-  var opts = P.filter(function (s) { return set.indexOf(s) < 0 && recent.indexOf(s) < 0; });
-  if (!opts.length) opts = P.filter(function (s) { return set.indexOf(s) < 0; });
+  if (taskDone) return;
+  var P = pool(), used = tasks.filter(function (t) { return t.type === 'read'; }).map(function (t) { return t.text; });
+  var opts = P.filter(function (s) { return used.indexOf(s) < 0 && recent.indexOf(s) < 0; });
+  if (!opts.length) opts = P.filter(function (s) { return used.indexOf(s) < 0; });
   if (!opts.length) return;
-  set[cur] = opts[Math.floor(Math.random() * opts.length)];
-  loadSentence();
+  tasks[cur].text = opts[Math.floor(Math.random() * opts.length)];
+  loadTask();
 };
+$('pad').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) padKey(b.getAttribute('data-k')); });
+document.addEventListener('keydown', function (e) {
+  if ($('mathS').hidden || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (/^\d$/.test(e.key)) { padKey(e.key); e.preventDefault(); }
+  else if (e.key === 'Backspace') { padKey('back'); e.preventDefault(); }
+  else if (e.key === 'Enter') { padKey('ok'); e.preventDefault(); }
+});
+$('pickRead').onclick = function () { startTasks('reading'); };
+$('pickMath').onclick = function () { startTasks('maths'); };
 $('unlockB').onclick = function () {
   if (!passedAt || Date.now() - passedAt > 10 * 60 * 1000) { newSession(); return; }
   unlockTapped = true;
@@ -570,10 +769,10 @@ document.addEventListener('visibilitychange', function () {
 });
 
 // ---- Parent settings ----
-function logRead(n, src) {
+function logRound(r, m, src) {
   try {
     var L = JSON.parse(localStorage.getItem('rt.log') || '[]');
-    L.unshift({ t: Date.now(), n: n, src: src });
+    L.unshift({ t: Date.now(), r: r, m: m, src: src });
     localStorage.setItem('rt.log', JSON.stringify(L.slice(0, 30)));
   } catch (e) {}
 }
@@ -587,18 +786,23 @@ function drawLog() {
   if (!L.length) { var li0 = document.createElement('li'); li0.textContent = 'Nothing yet.'; ul.appendChild(li0); return; }
   L.forEach(function (x) {
     var li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('span');
-    a.textContent = fmt(new Date(x.t));
-    b.textContent = x.n + (x.n === 1 ? ' sentence' : ' sentences') + (x.src === 'passage' ? ' from the passage' : '');
+    var r = x.r != null ? x.r : (x.n || 0), m = x.m || 0, parts = [];
+    if (r) parts.push(plural(r, 'sentence', 'sentences') + (x.src === 'passage' ? ' from the passage' : ''));
+    if (m) parts.push(plural(m, 'sum', 'sums'));
+    a.textContent = fmt(new Date(x.t)); b.textContent = parts.join(' + ');
     li.appendChild(a); li.appendChild(b); ul.appendChild(li);
   });
 }
 function preview() {
   var v = $('passage').value, n = RT.splitSentences(v).length;
-  $('pvw').textContent = v.trim() ? n + (n === 1 ? ' sentence' : ' sentences') + ' found.' : 'Empty, so the built-in sentences are used.';
+  $('pvw').textContent = v.trim() ? plural(n, 'sentence', 'sentences') + ' found.' : 'Empty, so the built-in sentences are used.';
 }
 function fillSettings() {
-  $('passage').value = S.passage; $('count').value = String(S.count); $('strict').value = String(S.strict);
-  $('lang').value = S.lang; $('scName').value = S.shortcut; $('newPin').value = '';
+  $('mode').value = S.mode;
+  $('passage').value = S.passage; $('count').value = String(S.count); $('strict').value = String(S.strict); $('lang').value = S.lang;
+  $('mcount').value = String(S.mcount); $('amax').value = String(S.amax); $('tmin').value = String(S.tmin); $('tmax').value = String(S.tmax);
+  Array.prototype.forEach.call(document.querySelectorAll('#ops input'), function (c) { c.checked = S.ops.indexOf(c.value) >= 0; });
+  $('scName').value = S.shortcut; $('newPin').value = '';
   $('pinNote').textContent = S.pin ? 'A PIN is set. Type a new one only to change it.' : 'No PIN yet. Set one so these settings can\u2019t be changed by your kid.';
   preview(); drawLog();
 }
@@ -620,15 +824,24 @@ $('closeB').onclick = function () { newSession(); };
 $('passage').oninput = preview;
 $('saveB').onclick = function () {
   var p = $('newPin').value.trim(), m = $('saveMsg');
+  var ops = Array.prototype.filter.call(document.querySelectorAll('#ops input'), function (c) { return c.checked; }).map(function (c) { return c.value; });
   if (p && !/^\d{4,8}$/.test(p)) { m.textContent = 'The PIN must be 4 to 8 digits.'; m.className = 'msg err'; return; }
-  S.passage = $('passage').value; S.count = +$('count').value; S.strict = +$('strict').value;
-  S.lang = $('lang').value; S.shortcut = $('scName').value.trim() || DEF.shortcut;
+  if (!ops.length) { m.textContent = 'Tick at least one kind of sum.'; m.className = 'msg err'; return; }
+  S.mode = $('mode').value;
+  S.passage = $('passage').value; S.count = +$('count').value; S.strict = +$('strict').value; S.lang = $('lang').value;
+  S.mcount = +$('mcount').value; S.amax = +$('amax').value; S.ops = ops;
+  var a = +$('tmin').value, b = +$('tmax').value; S.tmin = Math.min(a, b); S.tmax = Math.max(a, b);
+  S.shortcut = $('scName').value.trim() || DEF.shortcut;
   if (p) S.pin = p;
   saveSettings(); fillSettings();
   m.textContent = 'Saved.'; m.className = 'msg ok';
 };
 $('testB').onclick = function () { go('shortcuts://run-shortcut?name=' + encodeURIComponent($('scName').value.trim() || DEF.shortcut)); };
 
+(function () {
+  function fill(id, from, to) { var s = $(id); for (var i = from; i <= to; i++) { var o = document.createElement('option'); o.value = o.textContent = String(i); s.appendChild(o); } }
+  fill('mcount', 1, 10); fill('tmin', 1, 12); fill('tmax', 1, 12);
+})();
 newSession();
 </script>
 </body>
